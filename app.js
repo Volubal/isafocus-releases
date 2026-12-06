@@ -1,5 +1,6 @@
 // Fills the page from the published GitHub releases: the button for this
-// system, every platform, the latest notes and the older versions.
+// system, every platform, how to open the app the first time, the latest
+// notes and the older versions.
 ;(() => {
   const REPO = "Volubal/isafocus-releases"
   const source = new URLSearchParams(location.search).get("source") || `https://api.github.com/repos/${REPO}/releases?per_page=50`
@@ -9,7 +10,15 @@
       name: "macOS",
       detail: "Apple Silicon et Intel · macOS 13 ou plus",
       files: [{ label: ".dmg", test: /\.dmg$/ }],
-      hint: "Si macOS bloque l’app au premier lancement : Réglages › Confidentialité et sécurité › Ouvrir quand même.",
+      steps: [
+        "Ouvre le .dmg et glisse ISAFocus dans Applications.",
+        "Ouvre ISAFocus une première fois et ferme l’alerte.",
+        "Réglages Système › Confidentialité et sécurité : descends jusqu’à « Ouvrir quand même », clique, puis confirme.",
+      ],
+      command: {
+        label: "Ou, à la place des étapes 2 et 3, dans le Terminal :",
+        text: "xattr -dr com.apple.quarantine /Applications/ISAFocus.app",
+      },
     },
     windows: {
       name: "Windows",
@@ -18,17 +27,18 @@
         { label: ".exe", test: /-setup\.exe$/ },
         { label: ".msi", test: /\.msi$/ },
       ],
-      hint: "Si SmartScreen s’affiche : Informations complémentaires › Exécuter quand même.",
+      steps: ["Lance l’installateur.", "Si SmartScreen s’affiche : « Informations complémentaires » › « Exécuter quand même »."],
     },
     linux: {
       name: "Linux",
       detail: "x64",
       files: [
-        { label: ".AppImage", test: /\.AppImage$/ },
-        { label: ".deb", test: /\.deb$/ },
-        { label: ".rpm", test: /\.rpm$/ },
+        { label: ".AppImage", test: /\.AppImage$/, command: (file) => `chmod +x ${file} && ./${file}` },
+        { label: ".deb", test: /\.deb$/, command: (file) => `sudo apt install ./${file}` },
+        { label: ".rpm", test: /\.rpm$/, command: (file) => `sudo dnf install ./${file}` },
       ],
       hint: "AppImage : toutes les distributions · .deb : Debian, Ubuntu · .rpm : Fedora, openSUSE",
+      lead: "Dans un terminal, depuis le dossier du téléchargement :",
     },
   }
 
@@ -59,7 +69,14 @@
     SYSTEMS[os].files
       .map((kind) => {
         const asset = release.assets.find((a) => kind.test.test(a.name))
-        return asset && { label: kind.label, url: asset.browser_download_url, size: asset.size }
+        return (
+          asset && {
+            label: kind.label,
+            url: asset.browser_download_url,
+            size: asset.size,
+            command: kind.command?.(asset.name),
+          }
+        )
       })
       .filter(Boolean)
 
@@ -79,7 +96,7 @@
     const file = os && filesFor(latest, os)[0]
     if (!file) return
     document.getElementById("cta").innerHTML = `
-      <a class="button big" href="${escape(file.url)}">${ICON}Télécharger pour ${SYSTEMS[os].name}</a>
+      <a class="button big" href="${escape(file.url)}" data-os="${os}">${ICON}Télécharger pour ${SYSTEMS[os].name}</a>
       <p class="muted">Version ${escape(version(latest))} · ${megabytes(file.size)} · <a href="#systemes">autres systèmes</a></p>`
   }
 
@@ -95,11 +112,33 @@
           ${files
             .map(
               (file, i) =>
-                `<a class="button${i ? " quiet" : ""}" href="${escape(file.url)}">${i ? "" : ICON}${file.label}<span>${megabytes(file.size)}</span></a>`,
+                `<a class="button${i ? " quiet" : ""}" href="${escape(file.url)}" data-os="${os}">${i ? "" : ICON}${file.label}<span>${megabytes(file.size)}</span></a>`,
             )
             .join("")}
         </div>
-        <p class="hint">${escape(system.hint)}</p>
+        ${system.hint ? `<p class="hint">${escape(system.hint)}</p>` : ""}
+      </article>`
+  }
+
+  const command = (label, text) => `
+    <p class="label">${escape(label)}</p>
+    <div class="command"><code>${escape(text)}</code><button type="button" data-copy="${escape(text)}">Copier</button></div>`
+
+  /** How to get past the system's warning the first time, for one system. */
+  function opening(latest, os, detected) {
+    const files = filesFor(latest, os)
+    if (files.length === 0) return ""
+    const system = SYSTEMS[os]
+    const commands = [
+      ...files.filter((file) => file.command).map((file) => command(file.label, file.command)),
+      ...(system.command ? [command(system.command.label, system.command.text)] : []),
+    ]
+    return `
+      <article class="card${os === detected ? " detected" : ""}" data-opening="${os}">
+        <h3>${system.name}</h3>
+        ${system.steps ? `<ol class="steps">${system.steps.map((step) => `<li>${escape(step)}</li>`).join("")}</ol>` : ""}
+        ${system.lead ? `<p>${escape(system.lead)}</p>` : ""}
+        ${commands.join("")}
       </article>`
   }
 
@@ -135,12 +174,18 @@
       return
     }
     const os = detectSystem()
+    const systems = Object.keys(SYSTEMS)
     hero(latest, os)
     document.getElementById("releases").innerHTML = `
       <section id="systemes">
         <h2>Toutes les plateformes</h2>
-        <div class="cards">${Object.keys(SYSTEMS)
-          .map((system) => card(latest, system, os))
+        <div class="cards">${systems.map((system) => card(latest, system, os)).join("")}</div>
+      </section>
+      <section id="ouverture">
+        <h2>Première ouverture</h2>
+        <div class="cards stack">${[...systems]
+          .sort((a, b) => (b === os) - (a === os))
+          .map((system) => opening(latest, system, os))
           .join("")}</div>
       </section>
       <section>
@@ -150,6 +195,25 @@
       </section>
       ${history(older)}`
   }
+
+  /** After a download starts, the steps for that system. */
+  function showOpening(os) {
+    for (const card of document.querySelectorAll("[data-opening]")) card.classList.toggle("detected", card.dataset.opening === os)
+    setTimeout(() => document.getElementById("ouverture")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200)
+  }
+
+  document.addEventListener("click", (event) => {
+    const copy = event.target.closest("[data-copy]")
+    if (copy) {
+      navigator.clipboard.writeText(copy.dataset.copy).then(() => {
+        copy.textContent = "Copié"
+        setTimeout(() => (copy.textContent = "Copier"), 1500)
+      })
+      return
+    }
+    const download = event.target.closest("a[data-os]")
+    if (download) showOpening(download.dataset.os)
+  })
 
   fetch(source, { headers: { Accept: "application/vnd.github+json" } })
     .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))

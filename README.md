@@ -11,3 +11,44 @@
 </div>
 
 Ce dépôt publie les versions d’ISAFocus pour macOS, Windows et Linux, et la page de téléchargement. Une fois installée, l’app se met à jour toute seule depuis ces versions.
+
+## Première ouverture
+
+### macOS
+
+1. Ouvre le `.dmg` et glisse ISAFocus dans **Applications**.
+2. Ouvre ISAFocus une première fois et ferme l’alerte.
+3. **Réglages Système › Confidentialité et sécurité** : descends jusqu’à **Ouvrir quand même**, clique, puis confirme.
+
+Ou, à la place des étapes 2 et 3, dans le Terminal :
+
+```bash
+xattr -dr com.apple.quarantine /Applications/ISAFocus.app
+```
+
+### Windows
+
+1. Lance l’installateur.
+2. Si SmartScreen s’affiche : **Informations complémentaires › Exécuter quand même**.
+
+### Linux
+
+Dans un terminal, depuis le dossier du téléchargement :
+
+AppImage, toutes les distributions
+
+```bash
+chmod +x ISAFocus_*.AppImage && ./ISAFocus_*.AppImage
+```
+
+Debian, Ubuntu
+
+```bash
+sudo apt install ./ISAFocus_*.deb
+```
+
+Fedora
+
+```bash
+sudo dnf install ./ISAFocus-*.rpm
+```
