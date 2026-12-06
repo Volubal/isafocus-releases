@@ -92,22 +92,26 @@
 
   const version = (release) => release.tag_name.replace(/^v/, "")
 
-  function hero(latest, os) {
-    const file = os && filesFor(latest, os)[0]
+  /** The newest release with files for a system: a version can come out for macOS first. */
+  const newestFor = (releases, os) => releases.find((release) => filesFor(release, os).length > 0)
+
+  function hero(release, os) {
+    const file = release && filesFor(release, os)[0]
     if (!file) return
     document.getElementById("cta").innerHTML = `
       <a class="button big" href="${escape(file.url)}" data-os="${os}">${ICON}Télécharger pour ${SYSTEMS[os].name}</a>
-      <p class="muted">Version ${escape(version(latest))} · ${megabytes(file.size)} · <a href="#systemes">autres systèmes</a></p>`
+      <p class="muted">Version ${escape(version(release))} · ${megabytes(file.size)} · <a href="#systemes">autres systèmes</a></p>`
   }
 
-  function card(latest, os, detected) {
-    const files = filesFor(latest, os)
+  function card(release, latest, os, detected) {
+    const files = release ? filesFor(release, os) : []
     if (files.length === 0) return ""
     const system = SYSTEMS[os]
+    const older = release === latest ? "" : ` · version ${escape(version(release))}`
     return `
       <article class="card${os === detected ? " detected" : ""}">
         <h3>${system.name}</h3>
-        <p class="muted">${system.detail}</p>
+        <p class="muted">${system.detail}${older}</p>
         <div class="buttons">
           ${files
             .map(
@@ -125,8 +129,8 @@
     <div class="command"><code>${escape(text)}</code><button type="button" data-copy="${escape(text)}">Copier</button></div>`
 
   /** How to get past the system's warning the first time, for one system. */
-  function opening(latest, os, detected) {
-    const files = filesFor(latest, os)
+  function opening(release, os, detected) {
+    const files = release ? filesFor(release, os) : []
     if (files.length === 0) return ""
     const system = SYSTEMS[os]
     const commands = [
@@ -175,17 +179,18 @@
     }
     const os = detectSystem()
     const systems = Object.keys(SYSTEMS)
-    hero(latest, os)
+    const releaseFor = Object.fromEntries(systems.map((system) => [system, newestFor(published, system)]))
+    if (os) hero(releaseFor[os], os)
     document.getElementById("releases").innerHTML = `
       <section id="systemes">
         <h2>Toutes les plateformes</h2>
-        <div class="cards">${systems.map((system) => card(latest, system, os)).join("")}</div>
+        <div class="cards">${systems.map((system) => card(releaseFor[system], latest, system, os)).join("")}</div>
       </section>
       <section id="ouverture">
         <h2>Première ouverture</h2>
         <div class="cards stack">${[...systems]
           .sort((a, b) => (b === os) - (a === os))
-          .map((system) => opening(latest, system, os))
+          .map((system) => opening(releaseFor[system], system, os))
           .join("")}</div>
       </section>
       <section>
