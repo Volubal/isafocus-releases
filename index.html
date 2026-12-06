@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ISAFocus · Télécharger</title>
+    <meta name="description" content="Tes TD, TP et examens, sans te disperser. Pour macOS, Windows et Linux." />
+    <meta property="og:title" content="ISAFocus" />
+    <meta property="og:description" content="Tes TD, TP et examens, sans te disperser." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="favicon.png" />
+    <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img class="icon" src="icon.png" width="96" height="96" alt="" />
+        <h1>ISAFocus</h1>
+        <p class="tagline">Tes TD, TP et examens, sans te disperser.</p>
+        <div class="cta" id="cta">
+          <a class="button big" href="https://github.com/Volubal/isafocus-releases/releases/latest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>
+            Télécharger
+          </a>
+          <p class="muted">macOS, Windows et Linux</p>
+        </div>
+      </header>
+
+      <picture class="screenshot">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.webp" />
+        <img
+          src="screenshot-light.webp"
+          width="1552"
+          height="1012"
+          alt="Un sujet ouvert dans ISAFocus : la question en cours, les annexes et le chrono"
+        />
+      </picture>
+
+      <div id="releases"></div>
+
+      <footer class="muted">Une fois installée, ISAFocus se met à jour toute seule.</footer>
+    </main>
+  </body>
+</html>
