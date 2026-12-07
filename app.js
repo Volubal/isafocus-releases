@@ -80,14 +80,27 @@
       })
       .filter(Boolean)
 
+  /** The notes of a release: `### Rubrique` headings over `- **Titre** : détail` items, or plain lines. */
   function notesHtml(notes) {
-    const lines = (notes || "")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-    const items = lines.filter((line) => /^[-*•]\s/.test(line)).map((line) => line.replace(/^[-*•]\s+/, ""))
-    if (items.length === 0) return lines.map((line) => `<p>${escape(line)}</p>`).join("")
-    return `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join("")}</ul>`
+    const groups = []
+    for (const raw of (notes || "").split("\n")) {
+      const line = raw.trim()
+      if (!line) continue
+      const heading = /^#+\s+(.+)$/.exec(line)
+      if (heading) groups.push({ title: heading[1], items: [] })
+      else {
+        if (groups.length === 0) groups.push({ title: null, items: [] })
+        groups.at(-1).items.push(line.replace(/^[-*•]\s+/, ""))
+      }
+    }
+    const inline = (text) => escape(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    return groups
+      .filter((group) => group.items.length > 0)
+      .map(
+        (group) =>
+          `${group.title ? `<h3>${escape(group.title)}</h3>` : ""}<ul>${group.items.map((item) => `<li><span>${inline(item)}</span></li>`).join("")}</ul>`,
+      )
+      .join("")
   }
 
   const version = (release) => release.tag_name.replace(/^v/, "")
