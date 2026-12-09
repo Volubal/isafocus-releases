@@ -171,6 +171,129 @@ h1 {
   pointer-events: none;
 }
 
+/* ── One-line install (macOS) ─────────────────────────────────────────── */
+
+.install {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 800px);
+  margin-bottom: 6px;
+}
+
+.command.big {
+  width: 100%;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 2px rgb(13 13 20 / 0.04),
+    0 14px 36px -18px oklch(0.56 0.21 285 / 0.45);
+  text-align: left;
+}
+
+.command.big code {
+  font-size: 14px;
+}
+
+.command.big button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  background: var(--brand);
+  color: var(--brand-fg);
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.command.big button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px var(--brand);
+}
+
+.command button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.how {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+.how li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  counter-increment: step;
+}
+
+.how li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.install.copied .how li:first-child::before {
+  content: "✓";
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+.how strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font:
+    500 12px/1 Geist,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
 /* ── Sections ─────────────────────────────────────────────────────────── */
 
 .screenshot img {

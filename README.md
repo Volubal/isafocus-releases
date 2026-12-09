@@ -16,15 +16,17 @@ Ce dépôt publie les versions d’ISAFocus pour macOS, Windows et Linux, et la 
 
 ### macOS
 
+En une ligne : ouvre **Terminal** (<kbd>⌘</kbd> <kbd>espace</kbd>, tape « Terminal », <kbd>↩</kbd>), colle cette ligne, puis <kbd>↩</kbd>.
+
+```bash
+curl -fsSL https://volubal.github.io/isafocus-releases/install.sh | bash
+```
+
+Ou avec le `.dmg` :
+
 1. Ouvre le `.dmg` et glisse ISAFocus dans **Applications**.
 2. Ouvre ISAFocus une première fois et ferme l’alerte.
 3. **Réglages Système › Confidentialité et sécurité** : descends jusqu’à **Ouvrir quand même**, clique, puis confirme.
-
-Ou, à la place des étapes 2 et 3, dans le Terminal :
-
-```bash
-xattr -dr com.apple.quarantine /Applications/ISAFocus.app
-```
 
 ### Windows
 

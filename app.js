@@ -3,6 +3,7 @@
 // notes and the older versions.
 ;(() => {
   const REPO = "Volubal/isafocus-releases"
+  const INSTALL = "curl -fsSL https://volubal.github.io/isafocus-releases/install.sh | bash"
   const source = new URLSearchParams(location.search).get("source") || `https://api.github.com/repos/${REPO}/releases?per_page=50`
 
   const SYSTEMS = {
@@ -10,15 +11,13 @@
       name: "macOS",
       detail: "Apple Silicon et Intel · macOS 13 ou plus",
       files: [{ label: ".dmg", test: /\.dmg$/ }],
+      install: { label: "En une ligne, dans le Terminal :", text: INSTALL },
+      stepsLabel: "Ou avec le .dmg :",
       steps: [
         "Ouvre le .dmg et glisse ISAFocus dans Applications.",
         "Ouvre ISAFocus une première fois et ferme l’alerte.",
         "Réglages Système › Confidentialité et sécurité : descends jusqu’à « Ouvrir quand même », clique, puis confirme.",
       ],
-      command: {
-        label: "Ou, à la place des étapes 2 et 3, dans le Terminal :",
-        text: "xattr -dr com.apple.quarantine /Applications/ISAFocus.app",
-      },
     },
     windows: {
       name: "Windows",
@@ -43,6 +42,8 @@
   }
 
   const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>`
+  const COPY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" /></svg>`
+  const keys = (...names) => names.map((name) => `<kbd>${name}</kbd>`).join(" ")
 
   const escape = (text) =>
     String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
@@ -111,6 +112,19 @@
   function hero(release, os) {
     const file = release && filesFor(release, os)[0]
     if (!file) return
+    if (os === "macos") {
+      document.getElementById("cta").innerHTML = `
+        <div class="install">
+          <div class="command big"><code>${escape(INSTALL)}</code><button type="button" data-copy="${escape(INSTALL)}">${COPY_ICON}<span>Copier</span></button></div>
+          <ol class="how">
+            <li><span>Copie la ligne</span></li>
+            <li><span>Ouvre <strong>Terminal</strong> : ${keys("⌘", "espace")}, tape « Terminal », ${keys("↩")}</span></li>
+            <li><span>Colle avec ${keys("⌘", "V")}, puis ${keys("↩")}</span></li>
+          </ol>
+        </div>
+        <p class="muted">Version ${escape(version(release))} · <a href="${escape(file.url)}" data-os="${os}">ou le .dmg</a> (${megabytes(file.size)}) · <a href="#systemes">autres systèmes</a></p>`
+      return
+    }
     document.getElementById("cta").innerHTML = `
       <a class="button big" href="${escape(file.url)}" data-os="${os}">${ICON}Télécharger pour ${SYSTEMS[os].name}</a>
       <p class="muted">Version ${escape(version(release))} · ${megabytes(file.size)} · <a href="#systemes">autres systèmes</a></p>`
@@ -146,13 +160,12 @@
     const files = release ? filesFor(release, os) : []
     if (files.length === 0) return ""
     const system = SYSTEMS[os]
-    const commands = [
-      ...files.filter((file) => file.command).map((file) => command(file.label, file.command)),
-      ...(system.command ? [command(system.command.label, system.command.text)] : []),
-    ]
+    const commands = files.filter((file) => file.command).map((file) => command(file.label, file.command))
     return `
       <article class="card${os === detected ? " detected" : ""}" data-opening="${os}">
         <h3>${system.name}</h3>
+        ${system.install ? command(system.install.label, system.install.text) : ""}
+        ${system.stepsLabel ? `<p class="label">${escape(system.stepsLabel)}</p>` : ""}
         ${system.steps ? `<ol class="steps">${system.steps.map((step) => `<li>${escape(step)}</li>`).join("")}</ol>` : ""}
         ${system.lead ? `<p>${escape(system.lead)}</p>` : ""}
         ${commands.join("")}
@@ -224,8 +237,10 @@
     const copy = event.target.closest("[data-copy]")
     if (copy) {
       navigator.clipboard.writeText(copy.dataset.copy).then(() => {
-        copy.textContent = "Copié"
-        setTimeout(() => (copy.textContent = "Copier"), 1500)
+        const label = copy.querySelector("span") ?? copy
+        label.textContent = "Copié"
+        copy.closest(".install")?.classList.add("copied")
+        setTimeout(() => (label.textContent = "Copier"), 1500)
       })
       return
     }
